@@ -1,0 +1,221 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: conda-forge nodejs-feedstock <noreply@conda-forge.org>
+Date: Fri, 4 Dec 2026 00:00:00 +0000
+Subject: [PATCH 11/11] Restore host toolset generation of shared sources
+
+node 26.14.0 made the targets that generate shared sources (run_torque,
+generate_bytecode_builtins_list, v8_inspector_headers,
+run_gen-regexp-special-case and postmortem-metadata) target-toolset only
+and qualified the dependents with `#target`, so that in cross builds the
+host mksnapshot's copy of v8_base_without_compiler reuses the target's
+generated files.
+
+That does not work with the GYP build: sources are referenced through
+<(SHARED_INTERMEDIATE_DIR), which is gen/ for the target toolset but
+gen.host/ for the host toolset, and the generator targets are the only
+ones producing them. Cross builds (e.g. linux-riscv64) therefore fail
+before compiling anything:
+
+  ninja: error: 'obj.host/gen/inspector-generated-output-root/src/inspector/
+    protocol/Protocol.cpp', needed by 'obj.host/tools/v8_gypfiles/obj.host/
+    gen/inspector-generated-output-root/src/inspector/protocol/
+    v8_base_without_compiler.Protocol.o', missing and no known rule to
+    make it
+
+The same applies to the torque-generated, bytecode-builtins and
+special-case outputs consumed by the host toolset. Restore the previous
+behaviour of generating these sources in each toolset (as in 26.13.x)
+until the toolset handling is fixed upstream.
+---
+diff --git a/tools/v8_gypfiles/v8.gyp b/tools/v8_gypfiles/v8.gyp
+index f654365..fd8394b 100644
+--- a/tools/v8_gypfiles/v8.gyp
++++ b/tools/v8_gypfiles/v8.gyp
+@@ -101,11 +101,9 @@
+       ],
+     },  # v8_pch
+     {
+-      # Shared generated sources have one producer for both toolsets. In cross
+-      # builds, the executable used by this action still belongs to the host.
+       'target_name': 'run_torque',
+       'type': 'none',
+-      'toolsets': ['target'],
++      'toolsets': ['host', 'target'],
+       'conditions': [
+         ['want_separate_host_toolset', {
+           'dependencies': ['torque#host'],
+@@ -197,8 +195,8 @@
+       'toolsets': ['host', 'target'],
+       'hard_dependency': 1,
+       'dependencies': [
+-        'generate_bytecode_builtins_list#target',
+-        'run_torque#target',
++        'generate_bytecode_builtins_list',
++        'run_torque',
+         'v8_base_without_compiler',
+         'torque_runtime_support',
+         'v8_maybe_icu',
+@@ -220,8 +218,8 @@
+       'toolsets': ['host', 'target'],
+       'hard_dependency': 1,
+       'dependencies': [
+-        'generate_bytecode_builtins_list#target',
+-        'run_torque#target',
++        'generate_bytecode_builtins_list',
++        'run_torque',
+         'v8_internal_headers',
+         'v8_libbase',
+         'v8_maybe_icu',
+@@ -246,7 +244,7 @@
+       'target_name': 'generate_bytecode_builtins_list',
+       'type': 'none',
+       'hard_dependency': 1,
+-      'toolsets': ['target'],
++      'toolsets': ['host', 'target'],
+       'conditions': [
+         ['want_separate_host_toolset', {
+           'dependencies': ['bytecode_builtins_list_generator#host'],
+@@ -287,8 +285,8 @@
+       'type': 'static_library',
+       'toolsets': ['host', 'target'],
+       'dependencies': [
+-        'generate_bytecode_builtins_list#target',
+-        'run_torque#target',
++        'generate_bytecode_builtins_list',
++        'run_torque',
+         'v8_base_without_compiler',
+         'v8_initializers',
+         'v8_maybe_icu',
+@@ -507,8 +505,8 @@
+         }],
+         ['want_separate_host_toolset', {
+           'dependencies': [
+-            'generate_bytecode_builtins_list#target',
+-            'run_torque#target',
++            'generate_bytecode_builtins_list',
++            'run_torque',
+             'mksnapshot#host',
+             'v8_maybe_icu',
+             # [GYP] added explicitly, instead of inheriting from the other deps
+@@ -519,8 +517,8 @@
+           ]
+         }, {
+           'dependencies': [
+-            'generate_bytecode_builtins_list#target',
+-            'run_torque#target',
++            'generate_bytecode_builtins_list',
++            'run_torque',
+             'mksnapshot',
+             'v8_maybe_icu',
+             # [GYP] added explicitly, instead of inheriting from the other deps
+@@ -641,8 +639,8 @@
+         'v8_maybe_icu',
+         'v8_shared_internal_headers',
+         'v8_heap_base_headers',
+-        'generate_bytecode_builtins_list#target',
+-        'run_torque#target',
++        'generate_bytecode_builtins_list',
++        'run_torque',
+         'v8_libbase',
+         'fp16',
+       ],
+@@ -971,8 +969,8 @@
+       'type': 'static_library',
+       'toolsets': ['host', 'target'],
+       'dependencies': [
+-        'generate_bytecode_builtins_list#target',
+-        'run_torque#target',
++        'generate_bytecode_builtins_list',
++        'run_torque',
+         'v8_maybe_icu',
+         'v8_base_without_compiler',
+         'v8_internal_headers',
+@@ -993,8 +991,8 @@
+       'type': 'static_library',
+       'toolsets': ['host', 'target'],
+       'dependencies': [
+-        'generate_bytecode_builtins_list#target',
+-        'run_torque#target',
++        'generate_bytecode_builtins_list',
++        'run_torque',
+         'v8_internal_headers',
+         'v8_maybe_icu',
+         'v8_base_without_compiler',
+@@ -1029,8 +1027,8 @@
+       'toolsets': ['host', 'target'],
+       'hard_dependency': 1,
+       'dependencies': [
+-        'generate_bytecode_builtins_list#target',
+-        'run_torque#target',
++        'generate_bytecode_builtins_list',
++        'run_torque',
+         'v8_maybe_icu',
+       ],
+       'conditions': [
+@@ -1054,7 +1052,7 @@
+     {
+       'target_name': 'v8_inspector_headers',
+       'type': 'none',
+-      'toolsets': ['target'],
++      'toolsets': ['host', 'target'],
+       'hard_dependency': 1,
+       'includes': ['inspector.gypi'],
+       'direct_dependent_settings': {
+@@ -1112,13 +1110,13 @@
+         'v8_bigint',
+         'v8_headers',
+         'v8_heap_base',
+-        'v8_inspector_headers#target',
++        'v8_inspector_headers',
+         'v8_libbase',
+         'v8_shared_internal_headers',
+         'v8_version',
+         'cppgc_base',
+-        'generate_bytecode_builtins_list#target',
+-        'run_torque#target',
++        'generate_bytecode_builtins_list',
++        'run_torque',
+         'v8_internal_headers',
+         'v8_maybe_icu',
+         'v8_zlib',
+@@ -1165,7 +1163,7 @@
+             }],
+             ['v8_enable_i18n_support==0', {
+               'dependencies': [
+-                '../../deps/crates/crates.gyp:temporal_zoneinfo64_data#target',
++                '../../deps/crates/crates.gyp:temporal_zoneinfo64_data',
+               ],
+             }],
+           ],
+@@ -1379,7 +1377,7 @@
+         }],
+         ['v8_enable_i18n_support==1', {
+           'dependencies': [
+-            'run_gen-regexp-special-case#target',
++            'run_gen-regexp-special-case',
+           ],
+           'sources': [
+             '<(SHARED_INTERMEDIATE_DIR)/src/regexp/special-case.cc',
+@@ -2060,7 +2058,7 @@
+     {
+       'target_name': 'run_gen-regexp-special-case',
+       'type': 'none',
+-      'toolsets': ['target'],
++      'toolsets': ['host', 'target'],
+       'conditions': [
+         ['want_separate_host_toolset', {
+           'dependencies': ['gen-regexp-special-case#host'],
+@@ -2300,8 +2298,8 @@
+     {
+       'target_name': 'postmortem-metadata',
+       'type': 'none',
+-      'toolsets': ['target'],
+-      'dependencies': ['run_torque#target'],
++      'toolsets': ['host', 'target'],
++      'dependencies': ['run_torque'],
+       'variables': {
+         'heapobject_files': [
+           '<(SHARED_INTERMEDIATE_DIR)/torque-generated/instance-types.h',
+-- 
+2.43.0
+
