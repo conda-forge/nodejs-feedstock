@@ -3,10 +3,18 @@ From: "Uwe L. Korn" <uwe.korn@quantco.com>
 Date: Tue, 9 Dec 2025 12:09:37 +0100
 Subject: [PATCH 4/4] Support System abseil-cpp
 
----
- configure.py | 2 +-
- 1 file changed, 1 insertion(+), 1 deletion(-)
+We build against conda-forge's libabseil instead of the vendored copy in
+deps/abseil-cpp (see abseil.gyp), so the libraries we need have to be
+listed explicitly here.
 
+Additionally to the targets node used to link against, node 26.14.0
+started using absl::crc32c in src/node_zlib.cc for zlib.crc32c(), so link
+the corresponding abseil CRC targets as well. Otherwise linking the shared
+library fails with:
+
+  node_zlib.cc:(.text+0x750c): undefined reference to
+    `absl::lts_20260817::crc_internal::ExtendCrc32cInternal(...)'
+---
 diff --git a/configure.py b/configure.py
 index 9fc44bec..234484af 100755
 --- a/configure.py
@@ -16,7 +24,10 @@ index 9fc44bec..234484af 100755
    'variables': {},
    'include_dirs': [],
 -  'libraries': [],
-+  'libraries': ['-labsl_synchronization', '-labsl_raw_hash_set', '-labsl_throw_delegate', '-labsl_hash', '-labsl_kernel_timeout_internal', '-labsl_str_format_internal'],
++  'libraries': ['-labsl_synchronization', '-labsl_raw_hash_set', '-labsl_throw_delegate', '-labsl_hash', '-labsl_kernel_timeout_internal', '-labsl_str_format_internal', '-labsl_crc32c', '-labsl_crc_internal'],
    'defines': [],
    'cflags': [],
    'conditions': [],
+-- 
+2.43.0
+
