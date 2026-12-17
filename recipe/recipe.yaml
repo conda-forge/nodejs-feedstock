@@ -1,7 +1,7 @@
 schema_version: 1
 
 context:
-  version: "26.15.0"
+  version: "26.15.1"
   # NODE_MODULE_VERSION set in src/node_version.h
   NODE_MODULE_VERSION: 147
 
@@ -14,7 +14,7 @@ source:
   - if: unix
     then:
       url: https://nodejs.org/dist/v${{ version }}/node-v${{ version }}.tar.gz
-      sha256: 8f9969be7f77b5814ac1981cd1f1c1b5bb1dce45f48f9d7632670f41611c648c
+      sha256: 3808a6e303b9b02b02e559560489b21ea4e893defa0fbe2e99340ca551b928aa
       patches:
         - patches/0001-stop-removing-librt.patch
         - patches/0002-include-obj-name-in-shared-intermediate.patch
@@ -27,11 +27,11 @@ source:
   - if: target_platform == "win-64"
     then:
       url: https://nodejs.org/dist/v${{ version }}/node-v${{ version }}-win-x64.zip
-      sha256: 879421a4c4fc4c77a55c8e12ac1e1dadb3c4d4a52292d89d86a853468ba97f53
+      sha256: d2547f11d5f9b9d227c73ae32ce7c47ea9acfdf1fe77421268909c5e0c37de1e
   - if: target_platform == "win-arm64"
     then:
       url: https://nodejs.org/dist/v${{ version }}/node-v${{ version }}-win-arm64.zip
-      sha256: bc314197252db356d936f0e3d9c5e6f7fe3440769d1e34360994dae99cbdf32b
+      sha256: 41319cc1ed09ff2ec785fcc23343867d03e9479c5ebed3546a7fa50fb220729a
 
 build:
   number: 0
