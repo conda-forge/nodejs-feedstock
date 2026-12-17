@@ -19,7 +19,6 @@ source:
         - patches/0001-stop-removing-librt.patch
         - patches/0002-include-obj-name-in-shared-intermediate.patch
         - patches/0003-Forward-ceilf-floorf.patch
-        - patches/0004-Fix-riscv64-runtime-call-without-dispatch-handle.patch
         - patches/0005-Discard-supplementary-case-equivalents-in-legacy-mode.patch
   - if: target_platform == "win-64"
     then:
